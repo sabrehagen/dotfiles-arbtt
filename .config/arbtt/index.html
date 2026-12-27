@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arbtt</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1d232d;
+    --border: #28303d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .title-row { display: flex; align-items: center; gap: 12px; }
+  h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .updated { color: var(--muted); font-size: 12px; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tabs {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+  }
+  button {
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+  }
+  button:hover { color: var(--text); }
+  button.active { background: var(--surface-2); color: var(--text); font-weight: 500; }
+  .btn-outline {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-outline:hover { border-color: var(--accent); }
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(88, 166, 255, 0.14);
+    border: 1px solid rgba(88, 166, 255, 0.4);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .kpi-label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .kpi-value { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .kpi-sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+  .card h2 { font-size: 14px; font-weight: 600; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .section { margin-bottom: 16px; }
+  .bar-list { display: flex; flex-direction: column; gap: 8px; }
+  .bar-row {
+    cursor: pointer;
+    padding: 4px 6px;
+    margin: -4px -6px;
+    border-radius: 6px;
+  }
+  .bar-row:hover { background: var(--surface-2); }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+  .bar-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+  .bar-nums { color: var(--muted); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .bar-track { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .ribbon {
+    display: flex;
+    height: 28px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface-2);
+    gap: 1px;
+  }
+  .ribbon-seg { height: 100%; min-width: 2px; cursor: pointer; opacity: 0.92; }
+  .ribbon-seg:hover { opacity: 1; filter: brightness(1.18); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .legend-item:hover { color: var(--text); }
+  .daily-chart { width: 100%; height: 180px; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(63, 185, 80, 0.16);
+    color: #3fb950;
+    margin-left: 6px;
+  }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details summary::-webkit-details-marker { display: none; }
+  details[open] summary { margin-bottom: 12px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #0b0e14;
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    display: none;
+    z-index: 10;
+    white-space: pre-line;
+  }
+  @media (max-width: 820px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-row">
+    <h1>arbtt</h1>
+    <span class="updated" id="updated"></span>
+    <span class="filter-pill" id="filter-pill" style="display:none"></span>
+  </div>
+  <div class="controls">
+    <div class="tabs" id="range-tabs">
+      <button data-range="today">Today</button>
+      <button data-range="24h" class="active">24h</button>
+      <button data-range="7d">7d</button>
+      <button data-range="30d">30d</button>
+      <button data-range="all">All</button>
+    </div>
+    <button class="btn-outline" id="refresh-btn">Refresh</button>
+  </div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="card section">
+  <div class="card-head">
+    <h2>Focus Timeline</h2>
+    <div class="tabs" id="timeline-tabs">
+      <button data-mode="Activity" class="active">Activity</button>
+      <button data-mode="Project">Project</button>
+    </div>
+  </div>
+  <div class="ribbon" id="ribbon"></div>
+  <div class="legend" id="ribbon-legend"></div>
+</div>
+
+<div class="card section" id="daily-card" style="display:none">
+  <div class="card-head">
+    <h2>Daily Activity</h2>
+    <span class="hint">Hours per day</span>
+  </div>
+  <svg class="daily-chart" id="daily-svg"></svg>
+  <div class="legend" id="daily-legend"></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Activities</h2><span class="hint">Click to filter</span></div>
+    <div class="bar-list" id="cat-Activity"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Projects</h2><span class="hint">Click to filter</span></div>
+    <div class="bar-list" id="cat-Project"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Programs</h2><span class="hint">Click to filter</span></div>
+    <div class="bar-list" id="cat-Program"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Web</h2><span class="hint">Click to filter</span></div>
+    <div class="bar-list" id="cat-Web"></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Time of Day</h2><span class="hint">Active distribution</span></div>
+    <div class="bar-list" id="cat-TimeOfDay"></div>
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <h2>Recent Focus Blocks</h2>
+      <span class="hint" id="blocks-hint"></span>
+    </div>
+    <div id="blocks-table"></div>
+  </div>
+</div>
+
+<div class="card section" id="uncat-card" style="display:none">
+  <details>
+    <summary>
+      <span>Uncategorized Windows (Other)</span>
+      <span class="hint" id="uncat-count"></span>
+    </summary>
+    <div id="uncat-body"></div>
+  </details>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const ACTIVITY_COLORS = {
+  Coding: '#58a6ff',
+  Communication: '#bc8cff',
+  Research: '#39d353',
+  Browsing: '#d29922',
+  AudioVideo: '#f778ba',
+  Design: '#ff9b54',
+  Media: '#f85149',
+  Social: '#ff6e6e',
+  Reading: '#56d4dd',
+  Planning: '#a5d6ff',
+  System: '#7d8590',
+  Other: '#484f58',
+};
+const PALETTE = ['#58a6ff', '#3fb950', '#bc8cff', '#d29922', '#f778ba', '#56d4dd', '#ff9b54', '#a5d6ff', '#79c0ff', '#ffa657'];
+
+const state = { range: '24h', only: null, mode: 'Activity', data: null };
+const tooltip = document.getElementById('tooltip');
+
+function colorFor(name, isActivity) {
+  if (isActivity && ACTIVITY_COLORS[name]) return ACTIVITY_COLORS[name];
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
+
+function fmtDur(secs) {
+  if (!secs) return '0m';
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  if (h && m) return `${h}h ${m}m`;
+  if (h) return `${h}h`;
+  return m ? `${m}m` : `${secs}s`;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function showTip(e, text) {
+  tooltip.textContent = text;
+  tooltip.style.display = 'block';
+  tooltip.style.left = Math.min(e.clientX + 12, window.innerWidth - 260) + 'px';
+  tooltip.style.top = (e.clientY + 12) + 'px';
+}
+function hideTip() { tooltip.style.display = 'none'; }
+
+function setFilter(tag) {
+  state.only = state.only === tag ? null : tag;
+  load();
+}
+
+function renderKPIs(data) {
+  const s = data.summary;
+  const totalRecorded = s.active_seconds + s.inactive_seconds;
+  const activePct = totalRecorded ? Math.round(s.active_seconds * 100 / totalRecorded) : 0;
+  const topProj = data.categories.Project.items[0];
+  const topAct = data.categories.Activity.items[0];
+  const longest = s.longest_block ? `${fmtDur(s.longest_block.seconds)} (${s.longest_block.tag})` : '—';
+
+  document.getElementById('kpis').innerHTML = [
+    { label: 'Active Time', value: fmtDur(s.active_seconds), sub: s.inactive_seconds ? `${activePct}% active · ${fmtDur(s.inactive_seconds)} idle` : '100% active' },
+    { label: 'Deep Focus (≥15m)', value: `${s.deep_focus_pct}%`, sub: `Longest: ${longest}` },
+    { label: 'Context Switches', value: s.switches_per_hour ? `${s.switches_per_hour}/hr` : '—', sub: `${s.block_count} activity blocks` },
+    { label: topProj ? 'Top Project' : 'Top Activity', value: topProj ? topProj.name : (topAct ? topAct.name : '—'), sub: topProj ? `${fmtDur(topProj.seconds)} (${topProj.pct}%)` : (topAct ? `${fmtDur(topAct.seconds)} (${topAct.pct}%)` : 'No data') },
+  ].map(k => `<div class="card"><div class="kpi-label">${esc(k.label)}</div><div class="kpi-value">${esc(k.value)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`).join('');
+}
+
+function renderCategory(id, cat, isActivity) {
+  const el = document.getElementById(id);
+  if (!cat.items.length) {
+    el.innerHTML = '<div class="empty">No matching samples</div>';
+    return;
+  }
+  const max = Math.max(...cat.items.map(i => i.seconds), 1);
+  el.innerHTML = cat.items.slice(0, 12).map(i => {
+    const color = colorFor(i.name, isActivity);
+    const w = Math.max(2, Math.round(i.seconds * 100 / max));
+    return `
+      <div class="bar-row" data-tag="${esc(i.tag)}">
+        <div class="bar-meta">
+          <span class="bar-name"><span class="dot" style="background:${color}"></span>${esc(i.name)}</span>
+          <span class="bar-nums">${fmtDur(i.seconds)} · ${i.pct}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div>
+      </div>`;
+  }).join('');
+  el.querySelectorAll('.bar-row').forEach(r => r.addEventListener('click', () => setFilter(r.dataset.tag)));
+}
+
+function renderTimeline(data) {
+  const mode = state.mode;
+  const intervals = data.intervals[mode] || [];
+  const ribbon = document.getElementById('ribbon');
+  const legend = document.getElementById('ribbon-legend');
+  const isAct = mode === 'Activity';
+
+  if (!intervals.length) {
+    ribbon.innerHTML = '';
+    legend.innerHTML = '<span class="empty">No focus blocks in range</span>';
+    return;
+  }
+
+  const total = intervals.reduce((a, b) => a + b.seconds, 0) || 1;
+  const seen = new Map();
+  ribbon.innerHTML = intervals.map((b, idx) => {
+    const color = colorFor(b.tag, isAct);
+    seen.set(b.tag, color);
+    const flex = (b.seconds / total).toFixed(4);
+    return `<div class="ribbon-seg" data-idx="${idx}" style="flex:${flex} 0 0;background:${color}"></div>`;
+  }).join('');
+
+  ribbon.querySelectorAll('.ribbon-seg').forEach(seg => {
+    const b = intervals[Number(seg.dataset.idx)];
+    seg.addEventListener('mousemove', e => showTip(e, `${b.tag}\n${b.from} → ${b.until.split(' ')[1] || b.until}\n${fmtDur(b.seconds)}`));
+    seg.addEventListener('mouseleave', hideTip);
+    seg.addEventListener('click', () => setFilter(`${mode}:${b.tag}`));
+  });
+
+  legend.innerHTML = [...seen.entries()].map(([name, color]) =>
+    `<span class="legend-item" data-tag="${esc(mode + ':' + name)}"><span class="dot" style="background:${color}"></span>${esc(name)}</span>`
+  ).join('');
+  legend.querySelectorAll('.legend-item').forEach(el => el.addEventListener('click', () => setFilter(el.dataset.tag)));
+
+  const recent = intervals.slice(-12).reverse();
+  document.getElementById('blocks-hint').textContent = `${mode} · latest ${recent.length}`;
+  document.getElementById('blocks-table').innerHTML = `
+    <table>
+      <thead><tr><th>${esc(mode)}</th><th>Start</th><th class="num">Duration</th></tr></thead>
+      <tbody>${recent.map(b => `
+        <tr>
+          <td><span class="dot" style="display:inline-block;margin-right:6px;background:${colorFor(b.tag, isAct)}"></span>${esc(b.tag)}${b.seconds >= 900 ? '<span class="badge">deep</span>' : ''}</td>
+          <td style="color:var(--muted)">${esc(b.from)}</td>
+          <td class="num">${fmtDur(b.seconds)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderDaily(data) {
+  const card = document.getElementById('daily-card');
+  const days = data.daily;
+  if (days.length <= 1) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  const svg = document.getElementById('daily-svg');
+  const W = 900, H = 180, padL = 36, padB = 24, padT = 10, padR = 10;
+  const maxHrs = Math.max(...days.map(d => d.total / 3600), 1);
+  const ceilHrs = Math.ceil(maxHrs);
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const step = plotW / days.length;
+  const barW = Math.min(40, Math.max(8, step * 0.68));
+
+  const acts = new Set();
+  days.forEach(d => Object.keys(d.activities).forEach(a => acts.add(a)));
+  const actOrder = [...acts];
+
+  let html = '';
+  for (let i = 0; i <= 4; i++) {
+    const val = (ceilHrs * i) / 4;
+    const y = padT + plotH - (plotH * i) / 4;
+    html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#28303d" stroke-width="1"/>`;
+    html += `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#8b949e" font-size="11">${val.toFixed(ceilHrs < 4 ? 1 : 0)}h</text>`;
+  }
+
+  days.forEach((d, idx) => {
+    const x = padL + idx * step + (step - barW) / 2;
+    let y = padT + plotH;
+    const dayActs = actOrder.filter(a => d.activities[a]);
+    const tip = [d.day, `Total: ${fmtDur(d.total)}`, ...dayActs.map(a => `${a}: ${fmtDur(d.activities[a])}`)].join('\n');
+    dayActs.forEach(a => {
+      const h = (d.activities[a] / 3600 / ceilHrs) * plotH;
+      y -= h;
+      html += `<rect class="day-bar" data-tip="${esc(tip)}" x="${x}" y="${y}" width="${barW}" height="${Math.max(1, h)}" fill="${colorFor(a, true)}" rx="2"/>`;
+    });
+    if (days.length <= 14 || idx % Math.ceil(days.length / 10) === 0) {
+      html += `<text x="${x + barW / 2}" y="${H - 6}" text-anchor="middle" fill="#8b949e" font-size="11">${d.day.slice(5)}</text>`;
+    }
+  });
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = html;
+  svg.querySelectorAll('.day-bar').forEach(el => {
+    el.addEventListener('mousemove', e => showTip(e, el.dataset.tip));
+    el.addEventListener('mouseleave', hideTip);
+  });
+
+  document.getElementById('daily-legend').innerHTML = actOrder.map(a =>
+    `<span class="legend-item" data-tag="Activity:${esc(a)}"><span class="dot" style="background:${colorFor(a, true)}"></span>${esc(a)}</span>`
+  ).join('');
+  document.getElementById('daily-legend').querySelectorAll('.legend-item').forEach(el => el.addEventListener('click', () => setFilter(el.dataset.tag)));
+}
+
+function renderUncat(data) {
+  const rows = [
+    ...data.uncategorized.web.map(r => ({ bucket: 'Web:Other', ...r })),
+    ...data.uncategorized.activity.map(r => ({ bucket: 'Activity:Other', ...r })),
+  ];
+  const card = document.getElementById('uncat-card');
+  if (!rows.length) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  document.getElementById('uncat-count').textContent = `${rows.length} unique titles — add rules to ~/.arbtt/categorize.cfg`;
+  document.getElementById('uncat-body').innerHTML = `
+    <table>
+      <thead><tr><th>Bucket</th><th>Program</th><th>Window Title</th><th class="num">Samples</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${esc(r.bucket)}</td><td>${esc(r.program)}</td><td>${esc(r.title)}</td><td class="num">${r.samples}</td></tr>`).join('')}</tbody>
+    </table>`;
+}
+
+function render(data) {
+  state.data = data;
+  document.getElementById('updated').textContent = `Updated ${data.generated_at}`;
+  const pill = document.getElementById('filter-pill');
+  if (data.only) {
+    pill.style.display = 'inline-flex';
+    pill.textContent = `Filtered: ${data.only} ×`;
+  } else {
+    pill.style.display = 'none';
+  }
+  renderKPIs(data);
+  renderTimeline(data);
+  renderDaily(data);
+  renderCategory('cat-Activity', data.categories.Activity, true);
+  renderCategory('cat-Project', data.categories.Project, false);
+  renderCategory('cat-Program', data.categories.Program, false);
+  renderCategory('cat-Web', data.categories.Web, false);
+  renderCategory('cat-TimeOfDay', data.categories.TimeOfDay, false);
+  renderUncat(data);
+}
+
+async function load() {
+  const params = new URLSearchParams({ range: state.range });
+  if (state.only) params.set('only', state.only);
+  const res = await fetch('/api/stats?' + params);
+  render(await res.json());
+}
+
+document.getElementById('range-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-range]');
+  if (!btn) return;
+  state.range = btn.dataset.range;
+  document.querySelectorAll('#range-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+  load();
+});
+
+document.getElementById('timeline-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  state.mode = btn.dataset.mode;
+  document.querySelectorAll('#timeline-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+  if (state.data) renderTimeline(state.data);
+});
+
+document.getElementById('filter-pill').addEventListener('click', () => { state.only = null; load(); });
+document.getElementById('refresh-btn').addEventListener('click', load);
+
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
